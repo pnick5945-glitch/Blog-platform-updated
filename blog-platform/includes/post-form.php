@@ -1,9 +1,16 @@
 <?php
 /*
  * Shared form for create-post.php and edit-post.php.
- * Expects: $title, $content, $submitLabel, and optionally $post (when editing).
+ * Expects: $title, $content, $submitLabel, and optionally $post (when editing)
+ * and $categoryId (the category picked when the form is sent back with an error).
  */
 $editing = isset($post);
+
+// Category list for the dropdown
+$categoryList = $pdo->query("SELECT id, name FROM categories ORDER BY name = 'Other', name")->fetchAll();
+
+// Which category should be selected
+$selectedCategory = (int)($categoryId ?? ($post["category_id"] ?? 0));
 ?>
 <form method="POST" enctype="multipart/form-data" class="post-form">
 
@@ -19,6 +26,16 @@ $editing = isset($post);
         maxlength="255"
         required
     >
+
+    <label for="category_id">Category</label>
+    <select id="category_id" name="category_id" required>
+        <option value="">— Choose a category —</option>
+        <?php foreach ($categoryList as $cat): ?>
+            <option value="<?= (int)$cat["id"] ?>" <?= (int)$cat["id"] === $selectedCategory ? "selected" : "" ?>>
+                <?= e($cat["name"]) ?>
+            </option>
+        <?php endforeach; ?>
+    </select>
 
     <label for="content">
         Write Your Content

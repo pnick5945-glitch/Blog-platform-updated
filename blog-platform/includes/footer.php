@@ -11,8 +11,9 @@
 
             <?php if (is_logged_in()): ?>
                 <a href="dashboard.php">Dashboard</a>
+                <a href="saved.php">Watch Later</a>
                 <a href="create-post.php">Write a Story</a>
-                <a href="logout.php">Logout</a>
+                <?= logout_button() ?>
             <?php else: ?>
                 <a href="login.php">Login</a>
                 <a href="register.php">Join Us</a>

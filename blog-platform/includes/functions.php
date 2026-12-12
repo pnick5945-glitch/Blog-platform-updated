@@ -190,3 +190,59 @@ function delete_media(?string $path): void
         unlink($fullPath);
     }
 }
+
+/* ---------- POST MEDIA ---------- */
+
+/** Render a post's image or video (or a placeholder). */
+function post_media(array $post, string $class = "card-media"): void
+{
+    if (!empty($post["image_path"])): ?>
+        <img src="<?= e($post["image_path"]) ?>" alt="<?= e($post["title"]) ?>" class="<?= $class ?>" loading="lazy">
+    <?php elseif (!empty($post["video_path"])): ?>
+        <div class="<?= $class ?> video-thumb">
+            <video muted playsinline preload="metadata">
+                <source src="<?= e($post["video_path"]) ?>#t=0.5" type="<?= video_mime($post["video_path"]) ?>">
+            </video>
+            <span class="play-badge">▶</span>
+        </div>
+    <?php else: ?>
+        <div class="<?= $class ?> media-placeholder">
+            <span><?= e(initial($post["title"])) ?></span>
+        </div>
+    <?php endif;
+}
+
+/* ---------- LIKES, DISLIKES & WATCH LATER ---------- */
+
+/**
+ * Like / dislike counts for a post, plus what the current user picked.
+ * Returns: ["likes" => int, "dislikes" => int, "reaction" => "like"|"dislike"|null, "saved" => bool]
+ */
+function post_reactions(PDO $pdo, int $postId, int $userId): array
+{
+    $stmt = $pdo->prepare(
+        "SELECT
+            COALESCE(SUM(type = 'like'), 0)    AS likes,
+            COALESCE(SUM(type = 'dislike'), 0) AS dislikes,
+            MAX(CASE WHEN user_id = ? THEN type END) AS reaction
+         FROM post_reactions
+         WHERE post_id = ?"
+    );
+    $stmt->execute([$userId, $postId]);
+    $row = $stmt->fetch();
+
+    $saved = false;
+
+    if ($userId > 0) {
+        $check = $pdo->prepare("SELECT 1 FROM saved_posts WHERE user_id = ? AND post_id = ?");
+        $check->execute([$userId, $postId]);
+        $saved = (bool)$check->fetchColumn();
+    }
+
+    return [
+        "likes"    => (int)$row["likes"],
+        "dislikes" => (int)$row["dislikes"],
+        "reaction" => $row["reaction"] ?: null,
+        "saved"    => $saved,
+    ];
+}

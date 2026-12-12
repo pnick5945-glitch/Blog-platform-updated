@@ -117,6 +117,9 @@ $stmt = $pdo->prepare(
 $stmt->execute([$post["user_id"], $postId]);
 $morePosts = $stmt->fetchAll();
 
+// Likes, dislikes and Watch Later status
+$reactions = post_reactions($pdo, $postId, $userId);
+
 $pageTitle = $post["title"];
 include "includes/header.php";
 ?>
@@ -180,6 +183,60 @@ include "includes/header.php";
             <?php foreach (preg_split('/\R{2,}/', trim($post["content"])) as $paragraph): ?>
                 <p><?= nl2br(e($paragraph)) ?></p>
             <?php endforeach; ?>
+        </div>
+
+        <!-- LIKE / DISLIKE / WATCH LATER -->
+
+        <div class="reaction-bar" id="reactions">
+
+            <form method="POST" action="react.php" class="inline-form reaction-form">
+                <?= csrf_field() ?>
+                <input type="hidden" name="post_id" value="<?= (int)$post["id"] ?>">
+                <input type="hidden" name="action" value="like">
+                <button
+                    type="submit"
+                    class="reaction-btn reaction-like<?= $reactions["reaction"] === "like" ? " active" : "" ?>"
+                    data-action="like"
+                    aria-pressed="<?= $reactions["reaction"] === "like" ? "true" : "false" ?>"
+                    title="Like"
+                >
+                    <span class="r-icon"><?= $reactions["reaction"] === "like" ? "❤️" : "🤍" ?></span>
+                    <span class="r-count"><?= $reactions["likes"] ?></span>
+                </button>
+            </form>
+
+            <form method="POST" action="react.php" class="inline-form reaction-form">
+                <?= csrf_field() ?>
+                <input type="hidden" name="post_id" value="<?= (int)$post["id"] ?>">
+                <input type="hidden" name="action" value="dislike">
+                <button
+                    type="submit"
+                    class="reaction-btn reaction-dislike<?= $reactions["reaction"] === "dislike" ? " active" : "" ?>"
+                    data-action="dislike"
+                    aria-pressed="<?= $reactions["reaction"] === "dislike" ? "true" : "false" ?>"
+                    title="Dislike"
+                >
+                    <span class="r-icon">👎</span>
+                    <span class="r-count"><?= $reactions["dislikes"] ?></span>
+                </button>
+            </form>
+
+            <form method="POST" action="react.php" class="inline-form reaction-form reaction-save">
+                <?= csrf_field() ?>
+                <input type="hidden" name="post_id" value="<?= (int)$post["id"] ?>">
+                <input type="hidden" name="action" value="save">
+                <button
+                    type="submit"
+                    class="reaction-btn reaction-later<?= $reactions["saved"] ? " active" : "" ?>"
+                    data-action="save"
+                    aria-pressed="<?= $reactions["saved"] ? "true" : "false" ?>"
+                    title="Watch Later"
+                >
+                    <span class="r-icon"><?= $reactions["saved"] ? "✅" : "🕒" ?></span>
+                    <span class="r-label"><?= $reactions["saved"] ? "Saved" : "Watch Later" ?></span>
+                </button>
+            </form>
+
         </div>
 
         <div class="share-row">
@@ -291,6 +348,63 @@ include "includes/header.php";
 </main>
 
 <script>
+    // Like / Dislike / Watch Later without reloading the page
+    document.querySelectorAll(".reaction-form").forEach(function (form) {
+        form.addEventListener("submit", function (event) {
+            event.preventDefault();
+
+            var bar = document.getElementById("reactions");
+            bar.classList.add("busy");
+
+            fetch(form.action, {
+                method: "POST",
+                body: new FormData(form),
+                headers: { "Accept": "application/json" }
+            })
+            .then(function (response) {
+                if (response.status === 401) {
+                    window.location = "login.php";
+                    return null;
+                }
+                if (!response.ok) throw new Error("Request failed");
+                return response.json();
+            })
+            .then(function (data) {
+                if (!data) return;
+
+                var like = bar.querySelector('[data-action="like"]');
+                var dislike = bar.querySelector('[data-action="dislike"]');
+                var later = bar.querySelector('[data-action="save"]');
+
+                like.classList.toggle("active", data.reaction === "like");
+                like.setAttribute("aria-pressed", data.reaction === "like");
+                like.querySelector(".r-icon").textContent = data.reaction === "like" ? "❤️" : "🤍";
+                like.querySelector(".r-count").textContent = data.likes;
+
+                dislike.classList.toggle("active", data.reaction === "dislike");
+                dislike.setAttribute("aria-pressed", data.reaction === "dislike");
+                dislike.querySelector(".r-count").textContent = data.dislikes;
+
+                later.classList.toggle("active", data.saved);
+                later.setAttribute("aria-pressed", data.saved);
+                later.querySelector(".r-icon").textContent = data.saved ? "✅" : "🕒";
+                later.querySelector(".r-label").textContent = data.saved ? "Saved" : "Watch Later";
+
+                // Little "pop" animation on the clicked button
+                var clicked = form.querySelector("button");
+                clicked.classList.remove("pop");
+                void clicked.offsetWidth;
+                clicked.classList.add("pop");
+            })
+            .catch(function () {
+                form.submit(); // fall back to a normal page reload
+            })
+            .finally(function () {
+                bar.classList.remove("busy");
+            });
+        });
+    });
+
     document.getElementById("copy-link").addEventListener("click", function () {
         var button = this;
         navigator.clipboard.writeText(window.location.href).then(function () {

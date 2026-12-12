@@ -1656,6 +1656,7 @@ button:focus-visible,
         transition: none !important;
     }
 }
+
 /* =====================================
    DARK MODE
 ===================================== */
@@ -1861,5 +1862,170 @@ form {
 @media (max-width: 720px) {
     [data-theme="dark"] .site-nav {
         background: #0f0f15;
+    }
+}
+
+/* =====================================
+   LIKES, DISLIKES & WATCH LATER
+===================================== */
+
+.reaction-bar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 30px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+    transition: opacity .2s ease;
+}
+
+.reaction-bar.busy {
+    opacity: .6;
+    pointer-events: none;
+}
+
+.reaction-btn,
+[data-theme="dark"] .reaction-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 18px;
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--primary);
+    border: 1px solid var(--border);
+    font-size: 15px;
+    font-weight: 600;
+    box-shadow: none;
+}
+
+.reaction-btn:hover,
+[data-theme="dark"] .reaction-btn:hover {
+    background: var(--accent-soft);
+    color: var(--primary);
+    border-color: var(--accent);
+    transform: translateY(-2px);
+    box-shadow: none;
+}
+
+.r-icon {
+    font-size: 18px;
+    line-height: 1;
+}
+
+.r-count {
+    min-width: 12px;
+}
+
+/* Active states */
+
+.reaction-like.active,
+[data-theme="dark"] .reaction-like.active {
+    background: rgba(239, 68, 68, .1);
+    border-color: rgba(239, 68, 68, .5);
+    color: #ef4444;
+}
+
+.reaction-dislike.active,
+[data-theme="dark"] .reaction-dislike.active {
+    background: rgba(99, 102, 241, .12);
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+.reaction-later.active,
+[data-theme="dark"] .reaction-later.active {
+    background: rgba(22, 163, 74, .1);
+    border-color: rgba(22, 163, 74, .5);
+    color: #16a34a;
+}
+
+.reaction-save {
+    margin-left: auto;
+}
+
+/* Pop animation when clicked */
+
+.reaction-btn.pop .r-icon {
+    animation: reaction-pop .35s ease;
+}
+
+@keyframes reaction-pop {
+    40% { transform: scale(1.45); }
+    100% { transform: scale(1); }
+}
+
+/* Reaction bar sits above the share row */
+.reaction-bar + .share-row {
+    margin-top: 18px;
+    padding-top: 0;
+    border-top: none;
+}
+
+/* Like + comment counts on cards */
+
+.card-stats {
+    margin-left: auto;
+    display: flex;
+    gap: 10px;
+    font-size: 13px;
+    color: var(--muted);
+    white-space: nowrap;
+}
+
+/* Dashboard now has 4 stat cards */
+
+.stats-grid {
+    grid-template-columns: repeat(4, 1fr);
+}
+
+/* Watch Later page */
+
+.saved-item {
+    position: relative;
+    display: flex;
+}
+
+.saved-item .post-card {
+    flex: 1;
+}
+
+.saved-item .inline-form {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    z-index: 2;
+}
+
+.remove-saved,
+[data-theme="dark"] .remove-saved {
+    padding: 6px 12px;
+    font-size: 12px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, .65);
+    color: #fff;
+    backdrop-filter: blur(6px);
+}
+
+.remove-saved:hover,
+[data-theme="dark"] .remove-saved:hover {
+    background: var(--danger);
+    color: #fff;
+}
+
+@media (max-width: 960px) {
+    .stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 720px) {
+    .reaction-save {
+        margin-left: 0;
+    }
+
+    .stats-grid {
+        grid-template-columns: 1fr 1fr;
     }
 }

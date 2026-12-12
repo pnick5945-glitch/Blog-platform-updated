@@ -7,6 +7,7 @@ require_login();
 $message = "";
 $title = "";
 $content = "";
+$categoryId = null;
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
@@ -19,6 +20,15 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
         $title = trim($_POST["title"] ?? "");
         $content = trim($_POST["content"] ?? "");
+        $categoryId = filter_input(INPUT_POST, "category_id", FILTER_VALIDATE_INT);
+
+        // Make sure the chosen category really exists
+        $categoryOk = false;
+        if ($categoryId) {
+            $check = $pdo->prepare("SELECT COUNT(*) FROM categories WHERE id = ?");
+            $check->execute([$categoryId]);
+            $categoryOk = $check->fetchColumn() > 0;
+        }
 
         $imagePath = null;
         $videoPath = null;
@@ -28,6 +38,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
         } elseif (mb_strlen($title) > 255) {
             $message = "Title must not exceed 255 characters.";
+
+        } elseif (!$categoryOk) {
+            $message = "Please choose a category.";
 
         } else {
             try {
@@ -40,11 +53,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 }
 
                 $stmt = $pdo->prepare(
-                    "INSERT INTO posts (user_id, title, content, image_path, video_path)
-                     VALUES (?, ?, ?, ?, ?)"
+                    "INSERT INTO posts (user_id, category_id, title, content, image_path, video_path)
+                     VALUES (?, ?, ?, ?, ?, ?)"
                 );
 
-                $stmt->execute([current_user_id(), $title, $content, $imagePath, $videoPath]);
+                $stmt->execute([current_user_id(), $categoryId, $title, $content, $imagePath, $videoPath]);
 
                 flash("Your story has been published! 🎉");
                 header("Location: post.php?id=" . (int)$pdo->lastInsertId());

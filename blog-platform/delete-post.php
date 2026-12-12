@@ -28,8 +28,10 @@ if (!$post) {
 try {
     $pdo->beginTransaction();
 
-    // Remove the post's comments first (in case the table has no ON DELETE CASCADE)
+    // Remove the post's comments, likes and saves first (in case the table has no ON DELETE CASCADE)
     $pdo->prepare("DELETE FROM comments WHERE post_id = ?")->execute([$postId]);
+    $pdo->prepare("DELETE FROM post_reactions WHERE post_id = ?")->execute([$postId]);
+    $pdo->prepare("DELETE FROM saved_posts WHERE post_id = ?")->execute([$postId]);
     $pdo->prepare("DELETE FROM posts WHERE id = ? AND user_id = ?")->execute([$postId, current_user_id()]);
 
     $pdo->commit();

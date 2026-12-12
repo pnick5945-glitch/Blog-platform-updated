@@ -26,6 +26,7 @@ if (!$post) {
 $message = "";
 $title = $post["title"];
 $content = $post["content"];
+$categoryId = $post["category_id"];
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
@@ -37,6 +38,15 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
         $title = trim($_POST["title"] ?? "");
         $content = trim($_POST["content"] ?? "");
+        $categoryId = filter_input(INPUT_POST, "category_id", FILTER_VALIDATE_INT);
+
+        // Make sure the chosen category really exists
+        $categoryOk = false;
+        if ($categoryId) {
+            $check = $pdo->prepare("SELECT COUNT(*) FROM categories WHERE id = ?");
+            $check->execute([$categoryId]);
+            $categoryOk = $check->fetchColumn() > 0;
+        }
 
         $newImage = null;
         $newVideo = null;
@@ -46,6 +56,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
         } elseif (mb_strlen($title) > 255) {
             $message = "Title must not exceed 255 characters.";
+
+        } elseif (!$categoryOk) {
+            $message = "Please choose a category.";
 
         } else {
             try {
@@ -71,11 +84,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
                 $update = $pdo->prepare(
                     "UPDATE posts
-                     SET title = ?, content = ?, image_path = ?, video_path = ?
+                     SET title = ?, content = ?, category_id = ?, image_path = ?, video_path = ?
                      WHERE id = ? AND user_id = ?"
                 );
 
-                $update->execute([$title, $content, $imagePath, $videoPath, $postId, current_user_id()]);
+                $update->execute([$title, $content, $categoryId, $imagePath, $videoPath, $postId, current_user_id()]);
 
                 // Delete old files that were replaced or removed
                 if ($imagePath !== $post["image_path"]) {
